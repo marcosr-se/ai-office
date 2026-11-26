@@ -1,16 +1,22 @@
 package com.marcosr_se.backend.simulation;
 
+import com.marcosr_se.backend.config.EnvFile;
 import com.marcosr_se.backend.domain.Agent;
 import com.marcosr_se.backend.domain.Office;
 import com.marcosr_se.backend.domain.Role;
 import com.marcosr_se.backend.llm.LLMProvider;
 import com.marcosr_se.backend.llm.MockProvider;
 
+import java.io.IOException;
 import java.util.List;
 
 public class ConsoleApp {
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
+        EnvFile env = EnvFile.load();
+        String key = env.get("GEMINI_API_KEY");
+        System.out.println("Clave de Gemini leida: " + key.length() + " caracteres");
+
         Office office = new Office();
         office.hire(new Agent("ceo", "Carla", Role.CEO));
         office.hire(new Agent("dev", "Ana", Role.DEVELOPER));
