@@ -16,6 +16,8 @@ public class GeminiProvider implements LLMProvider {
     private static final String URL =
             "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
 
+    private static final int MAX_ATTEMPTS = 4;
+
     private final String apiKey;
     private final JsonMapper json = new JsonMapper();
     private final HttpClient http = HttpClient.newHttpClient();
@@ -50,12 +52,21 @@ public class GeminiProvider implements LLMProvider {
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build();
         try {
-            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() != 200) {
+            for (int attempt = 1; ; attempt++) {
+                HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() == 200) {
+                    return response.body();
+                }
+                // 503 = Google saturado: esperamos un poco y lo volvemos a intentar
+                if (response.statusCode() == 503 && attempt < MAX_ATTEMPTS) {
+                    System.out.println("[Gemini] Saturado (503), reintento " + attempt + " en "
+                            + (attempt * 5) + " s...");
+                    Thread.sleep(attempt * 5000L);
+                    continue;
+                }
                 throw new IllegalStateException(
                         "Gemini respondio HTTP " + response.statusCode() + ": " + response.body());
             }
-            return response.body();
         } catch (IOException | InterruptedException e) {
             throw new IllegalStateException("No se pudo conectar con Gemini", e);
         }

@@ -21,7 +21,9 @@ public class Simulation {
 
     public void run(String order) {
         Agent ceo = receiveOrder(order);
-        String plan = llm.complete("Split this order into tasks: " + order);
+        String plan = llm.complete("You are the CEO of a small company. Split this order into 3 tasks. "
+                + "Write one task per line with this exact format -> ROLE: task. "
+                + "ROLE must be DEVELOPER, DESIGNER or TESTER. Write nothing else. Order: " + order);
         createTasks(plan);
         for (Task task : office.getTasks()) {
             doTask(ceo, task);
@@ -71,7 +73,7 @@ public class Simulation {
         send(ceo, agent, "Your task: " + task.getTitle());
         agent.moveTo(Location.DESK);
         task.start();
-        String output = llm.complete("Do this task: " + task.getTitle());
+        String output = llm.complete("Do this task. Answer in at most 3 short lines: " + task.getTitle());
         task.complete(output);
         send(agent, ceo, "Done: " + task.getTitle());
     }
