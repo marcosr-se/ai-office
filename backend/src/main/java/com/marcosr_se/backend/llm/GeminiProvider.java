@@ -64,8 +64,12 @@ public class GeminiProvider implements LLMProvider {
                     Thread.sleep(attempt * 5000L);
                     continue;
                 }
+                if (response.statusCode() == 429){
+                    throw new IllegalStateException("Se acabo la cuota gratuita de Gemini (429). Espera un rato o prueba manana.");
+                }
                 throw new IllegalStateException(
                         "Gemini respondio HTTP " + response.statusCode() + ": " + response.body());
+
             }
         } catch (IOException | InterruptedException e) {
             throw new IllegalStateException("No se pudo conectar con Gemini", e);
@@ -80,6 +84,9 @@ public class GeminiProvider implements LLMProvider {
         StringBuilder text = new StringBuilder();
         for (JsonNode part : parts) {
             text.append(part.path("text").asString(""));
+        }
+        if (text.isEmpty()) {
+            throw new IllegalStateException("Gemini respondio sin texto: " + responseBody);
         }
         return text.toString();
     }
